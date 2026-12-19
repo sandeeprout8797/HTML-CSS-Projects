@@ -1,0 +1,253 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Latest Blogs | RozgarSathi</title>
+
+    <link rel="stylesheet" href="blogStyle.css">
+
+</head>
+
+<body>
+
+    <header class="page-header">
+
+        <h1>Latest Blogs</h1>
+
+        <p>
+            Explore career advice, job updates and professional insights.
+        </p>
+
+    </header>
+
+
+    <!-- Fixed-size blog cards -->
+
+    <main class="blogs-container" id="blogsContainer"></main>
+
+
+    <!-- Pagination -->
+
+    <div class="pagination">
+
+        <button id="prevBtn" onclick="changePage(-1)">
+            Previous
+        </button>
+
+        <span id="pageNumber">Page 1</span>
+
+        <button id="nextBtn" onclick="changePage(1)">
+            Next
+        </button>
+
+    </div>
+
+
+    <script>
+
+        const blogsContainer =
+            document.getElementById("blogsContainer");
+
+        const prevBtn =
+            document.getElementById("prevBtn");
+
+        const nextBtn =
+            document.getElementById("nextBtn");
+
+        const pageNumber =
+            document.getElementById("pageNumber");
+
+
+        const blogsPerPage = 10;
+
+        let currentPage = 1;
+
+
+        // GET BLOGS
+
+        function getBlogs() {
+
+            return JSON.parse(
+                localStorage.getItem("publishedBlogs") || "[]"
+            ).sort((a, b) => Number(b.id) - Number(a.id));
+
+        }
+
+
+        // DISPLAY BLOGS
+
+        function displayBlogs() {
+
+            const blogs = getBlogs();
+
+            blogsContainer.innerHTML = "";
+
+            if (blogs.length === 0) {
+
+                const empty = document.createElement("div");
+
+                empty.className = "empty-message";
+
+                empty.textContent = "No Blogs Published Yet.";
+
+                blogsContainer.appendChild(empty);
+
+                prevBtn.disabled = true;
+
+                nextBtn.disabled = true;
+
+                pageNumber.textContent = "Page 0";
+
+                return;
+
+            }
+
+
+            const totalPages = Math.ceil(
+                blogs.length / blogsPerPage
+            );
+
+            // Keep page number within valid range
+
+            currentPage = Math.min(currentPage, totalPages);
+
+            const startIndex =
+                (currentPage - 1) * blogsPerPage;
+
+            const currentBlogs = blogs.slice(
+                startIndex,
+                startIndex + blogsPerPage
+            );
+
+
+            // CREATE CARDS
+
+            currentBlogs.forEach(blog => {
+
+                const card = document.createElement("article");
+
+                card.className = "blog-card";
+
+
+                // IMAGE
+
+                const imageWrapper = document.createElement("div");
+
+                imageWrapper.className = "blog-image-wrapper";
+
+                if (blog.image) {
+
+                    const image = document.createElement("img");
+
+                    image.src = blog.image;
+
+                    image.alt = blog.title + " cover image";
+
+                    imageWrapper.appendChild(image);
+
+                } else {
+
+                    imageWrapper.textContent = "RozgarSathi";
+
+                    imageWrapper.classList.add("no-image");
+
+                }
+
+
+                // CARD CONTENT
+
+                const content = document.createElement("div");
+
+                content.className = "blog-card-content";
+
+
+                const title = document.createElement("h2");
+
+                title.textContent = blog.title;
+
+
+                const description = document.createElement("p");
+
+                description.textContent = blog.description;
+
+
+                const link = document.createElement("a");
+
+                link.className = "read-more";
+
+                link.textContent = "Read More →";
+
+                link.href =
+                    "blog-post.html?id=" +
+                    encodeURIComponent(blog.id);
+
+
+                content.appendChild(title);
+
+                content.appendChild(description);
+
+                content.appendChild(link);
+
+
+                card.appendChild(imageWrapper);
+
+                card.appendChild(content);
+
+                blogsContainer.appendChild(card);
+
+            });
+
+
+            // PAGINATION
+
+            prevBtn.disabled = currentPage === 1;
+
+            nextBtn.disabled = currentPage === totalPages;
+
+            pageNumber.textContent =
+                "Page " + currentPage + " of " + totalPages;
+
+        }
+
+
+        // NEXT / PREVIOUS
+
+        function changePage(direction) {
+
+            const totalPages = Math.ceil(
+                getBlogs().length / blogsPerPage
+            );
+
+            currentPage += direction;
+
+            currentPage = Math.max(
+                1,
+                Math.min(currentPage, totalPages)
+            );
+
+            displayBlogs();
+
+            window.scrollTo({
+                top: 0,
+                behavior: "smooth"
+            });
+
+        }
+
+
+        // INITIAL LOAD
+
+        displayBlogs();
+
+
+    </script>
+
+</body>
+
+</html>

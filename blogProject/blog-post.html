@@ -1,0 +1,172 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Blog Article | RozgarSathi</title>
+
+    <link rel="stylesheet" href="blogStyle.css">
+
+    <style>
+
+        body {
+            background: white;
+        }
+
+        .article-container {
+            max-width: 850px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+
+        .article-container h1 {
+            font-size: 38px;
+            line-height: 1.4;
+            margin-bottom: 20px;
+        }
+
+        .article-image {
+            width: 100%;
+            max-height: 450px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-bottom: 25px;
+        }
+
+        .article-meta {
+            color: #888;
+            font-size: 14px;
+            margin-bottom: 25px;
+        }
+
+        .article-description {
+            font-size: 19px;
+            color: #666;
+            line-height: 1.7;
+            margin-bottom: 25px;
+        }
+
+        .article-content {
+            font-size: 17px;
+            line-height: 1.9;
+            white-space: pre-wrap;
+        }
+
+        .back-link {
+            display: inline-block;
+            color: #d92332;
+            text-decoration: none;
+            margin-bottom: 30px;
+        }
+
+        @media(max-width: 600px) {
+
+            .article-container h1 {
+                font-size: 28px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <main class="article-container">
+
+        <a href="blog.html" class="back-link">
+            ← Back to Blogs
+        </a>
+
+        <article id="articleContainer">
+
+            <h1>Loading Article...</h1>
+
+        </article>
+
+    </main>
+
+    <script>
+
+        const articleContainer =
+            document.getElementById("articleContainer");
+
+        // Get blog ID from URL
+
+        const params = new URLSearchParams(
+            window.location.search
+        );
+
+        const blogId = params.get("id");
+
+        // Retrieve all blogs
+
+        const blogs = JSON.parse(
+            localStorage.getItem("publishedBlogs") || "[]"
+        );
+
+        // Find selected blog
+
+        const blog = blogs.find(
+            item => String(item.id) === blogId
+        );
+
+        if (blog) {
+
+            document.title = blog.title + " | RozgarSathi";
+
+            articleContainer.innerHTML = "";
+
+            const title = document.createElement("h1");
+            title.textContent = blog.title;
+
+            const description = document.createElement("p");
+            description.className = "article-description";
+            description.textContent = blog.description;
+
+            const meta = document.createElement("div");
+            meta.className = "article-meta";
+
+            meta.textContent =
+                "By " + blog.author + " | " + blog.date;
+
+            const content = document.createElement("div");
+            content.className = "article-content";
+
+            content.textContent = blog.content;
+
+            articleContainer.appendChild(title);
+
+            if (blog.image) {
+
+                const image = document.createElement("img");
+
+                image.src = blog.image;
+                image.alt = blog.title;
+                image.className = "article-image";
+
+                articleContainer.appendChild(image);
+
+            }
+
+            articleContainer.appendChild(description);
+            articleContainer.appendChild(meta);
+            articleContainer.appendChild(content);
+
+        } else {
+
+            articleContainer.textContent =
+                "Sorry, this blog could not be found.";
+
+        }
+
+    </script>
+
+</body>
+</html>

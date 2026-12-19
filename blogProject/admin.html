@@ -1,0 +1,424 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RozgarSathi | Blog Admin</title>
+    <link rel="stylesheet" href="blogStyle.css">
+</head>
+
+<body>
+
+<div class="admin-container">
+
+    <h1>Blog Admin Panel</h1>
+    <p>Create and manage your published articles.</p>
+
+    <form id="blogForm">
+
+        <h2 id="formHeading">Publish New Blog</h2>
+
+        <label>Blog Title</label>
+        <input type="text" id="title" required placeholder="Enter blog title">
+
+        <label>Blog Description</label>
+        <textarea id="description" required placeholder="Short blog description"></textarea>
+
+        <label>Blog Content</label>
+        <textarea id="content" rows="12" required placeholder="Write complete blog content"></textarea>
+
+        <label>Author Name</label>
+        <input type="text" id="author" placeholder="Admin">
+
+        <label>Blog Cover Image</label>
+        <input type="file" id="image" accept="image/*">
+
+        <p id="imageStatus"></p>
+
+        <div class="admin-actions">
+            <button type="submit" id="submitBtn">Publish Blog</button>
+            <button type="button" id="cancelBtn" class="secondary-btn" hidden>
+                Cancel Editing
+            </button>
+        </div>
+
+        <p id="message"></p>
+
+    </form>
+
+    <hr>
+
+    <!-- BLOG MANAGEMENT SECTION -->
+
+    <section class="manage-section">
+
+        <h2>Manage Published Blogs</h2>
+
+        <p>Search, edit or delete any published blog.</p>
+
+        <input
+            type="search"
+            id="searchBlog"
+            placeholder="Search by index or blog title..."
+        >
+
+        <div id="blogList"></div>
+
+    </section>
+
+    <a href="blog.html">View Public Blog Page →</a>
+
+</div>
+
+
+<script>
+
+    const form = document.getElementById("blogForm");
+
+    const blogList = document.getElementById("blogList");
+
+    const message = document.getElementById("message");
+
+    const searchBlog = document.getElementById("searchBlog");
+
+    let editingId = null;
+
+
+    // GET BLOGS FROM LOCAL STORAGE
+
+    function getBlogs() {
+
+        return JSON.parse(
+            localStorage.getItem("publishedBlogs") || "[]"
+        ).sort((a, b) => Number(b.id) - Number(a.id));
+
+    }
+
+
+    // SAVE BLOGS
+
+    function saveBlogs(blogs) {
+
+        localStorage.setItem(
+            "publishedBlogs",
+            JSON.stringify(blogs)
+        );
+
+    }
+
+
+    // PUBLISH OR UPDATE BLOG
+
+    form.addEventListener("submit", function(e) {
+
+        e.preventDefault();
+
+        const title = document.getElementById("title").value.trim();
+
+        const description = document.getElementById("description").value.trim();
+
+        const content = document.getElementById("content").value.trim();
+
+        const author = document.getElementById("author").value.trim() || "Admin";
+
+        const imageFile = document.getElementById("image").files[0];
+
+        const blogs = getBlogs();
+
+        const existingBlog = blogs.find(
+            blog => String(blog.id) === String(editingId)
+        );
+
+        const saveBlog = (imageData) => {
+
+            if (editingId !== null) {
+
+                // UPDATE EXISTING BLOG
+
+                const index = blogs.findIndex(
+                    blog => String(blog.id) === String(editingId)
+                );
+
+                if (index === -1) {
+                    message.textContent = "Blog not found.";
+                    return;
+                }
+
+                blogs[index] = {
+                    ...blogs[index],
+                    title,
+                    description,
+                    content,
+                    author,
+                    image: imageData
+                };
+
+                message.textContent = "Blog updated successfully!";
+
+            } else {
+
+                // CREATE NEW BLOG
+
+                const newBlog = {
+
+                    id: Date.now(),
+
+                    title,
+                    description,
+                    content,
+                    author,
+                    image: imageData,
+
+                    date: new Date().toLocaleDateString()
+
+                };
+
+                blogs.unshift(newBlog);
+
+                message.textContent = "Blog published successfully!";
+
+            }
+
+            saveBlogs(blogs);
+
+            form.reset();
+
+            resetEditing();
+
+            renderBlogList();
+
+        };
+
+
+        // Keep previous image when editing without uploading a new one
+
+        if (imageFile) {
+
+            const reader = new FileReader();
+
+            reader.onload = function() {
+                saveBlog(reader.result);
+            };
+
+            reader.onerror = function() {
+                message.textContent = "Unable to read image.";
+            };
+
+            reader.readAsDataURL(imageFile);
+
+        } else {
+
+            saveBlog(existingBlog ? existingBlog.image : "");
+
+        }
+
+    });
+
+
+    // LOAD BLOG INTO EDIT FORM
+
+    function editBlog(id) {
+
+        const blog = getBlogs().find(
+            item => String(item.id) === String(id)
+        );
+
+        if (!blog) return;
+
+        editingId = blog.id;
+
+        document.getElementById("title").value = blog.title;
+
+        document.getElementById("description").value = blog.description;
+
+        document.getElementById("content").value = blog.content;
+
+        document.getElementById("author").value = blog.author;
+
+        document.getElementById("formHeading").textContent =
+            "Edit Blog — Index #" + (getBlogs().findIndex(item => item.id === blog.id) + 1);
+
+        document.getElementById("submitBtn").textContent = "Update Blog";
+
+        document.getElementById("cancelBtn").hidden = false;
+
+        document.getElementById("imageStatus").textContent =
+            blog.image ? "Existing image retained unless replaced." : "No existing image.";
+
+        message.textContent = "Editing: " + blog.title;
+
+        window.scrollTo({
+            top: 0,
+            behavior: "smooth"
+        });
+
+    }
+
+
+    // DELETE BLOG
+
+    function deleteBlog(id) {
+
+        const blogs = getBlogs();
+
+        const blog = blogs.find(
+            item => String(item.id) === String(id)
+        );
+
+        if (!blog) return;
+
+        const confirmDelete = confirm(
+            'Are you sure you want to delete "' + blog.title + '"?'
+        );
+
+        if (!confirmDelete) return;
+
+        const updatedBlogs = blogs.filter(
+            item => String(item.id) !== String(id)
+        );
+
+        saveBlogs(updatedBlogs);
+
+        if (String(editingId) === String(id)) {
+            resetEditing();
+        }
+
+        message.textContent = "Blog deleted successfully!";
+
+        renderBlogList();
+
+    }
+
+
+    // CANCEL EDITING
+
+    function resetEditing() {
+
+        editingId = null;
+
+        form.reset();
+
+        document.getElementById("formHeading").textContent =
+            "Publish New Blog";
+
+        document.getElementById("submitBtn").textContent =
+            "Publish Blog";
+
+        document.getElementById("cancelBtn").hidden = true;
+
+        document.getElementById("imageStatus").textContent = "";
+
+    }
+
+    document.getElementById("cancelBtn").addEventListener(
+        "click",
+        resetEditing
+    );
+
+
+    // DISPLAY BLOG MANAGEMENT LIST
+
+    function renderBlogList() {
+
+        const blogs = getBlogs();
+
+        const query = searchBlog.value.trim().toLowerCase();
+
+        blogList.innerHTML = "";
+
+        const filteredBlogs = blogs.filter((blog, index) => {
+
+            const blogIndex = String(index + 1);
+
+            return (
+                blog.title.toLowerCase().includes(query) ||
+                blogIndex.includes(query)
+            );
+
+        });
+
+        if (filteredBlogs.length === 0) {
+
+            blogList.textContent = "No matching blogs found.";
+
+            return;
+
+        }
+
+        filteredBlogs.forEach(blog => {
+
+            const index = blogs.findIndex(
+                item => String(item.id) === String(blog.id)
+            ) + 1;
+
+            const item = document.createElement("div");
+
+            item.className = "manage-blog-item";
+
+            const details = document.createElement("div");
+
+            details.className = "manage-blog-details";
+
+            const heading = document.createElement("h3");
+
+            heading.textContent = "#" + index + " — " + blog.title;
+
+            const date = document.createElement("p");
+
+            date.textContent = "Published: " + blog.date;
+
+            details.appendChild(heading);
+
+            details.appendChild(date);
+
+            const actions = document.createElement("div");
+
+            actions.className = "manage-actions";
+
+            const editButton = document.createElement("button");
+
+            editButton.textContent = "Edit";
+
+            editButton.type = "button";
+
+            editButton.onclick = () => editBlog(blog.id);
+
+            const deleteButton = document.createElement("button");
+
+            deleteButton.textContent = "Delete";
+
+            deleteButton.type = "button";
+
+            deleteButton.className = "delete-btn";
+
+            deleteButton.onclick = () => deleteBlog(blog.id);
+
+            actions.appendChild(editButton);
+
+            actions.appendChild(deleteButton);
+
+            item.appendChild(details);
+
+            item.appendChild(actions);
+
+            blogList.appendChild(item);
+
+        });
+
+    }
+
+
+    // SEARCH BLOGS
+
+    searchBlog.addEventListener("input", renderBlogList);
+
+
+    // INITIAL LOAD
+
+    renderBlogList();
+
+</script>
+
+</body>
+</html>
